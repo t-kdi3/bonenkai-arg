@@ -144,8 +144,10 @@
       let totalPresses = 0;
       let consecutiveOffBeats = 0;
       const gameDurationMs = 59000;
-      const minimumIntervalMs = 450;
-      const maximumIntervalMs = 650;
+      const minimumIntervalMs = 60000 / 130;
+      const maximumIntervalMs = 60000 / 90;
+      const slowTempoIntervalMs = 60000 / 100;
+      const fastTempoIntervalMs = 60000 / 120;
       document.querySelectorAll("#quiz [data-answer]").forEach((button) => {
         button.addEventListener("click", () => {
           if (button.dataset.answer !== "9.8") {
@@ -229,7 +231,13 @@
             }
           } else {
             consecutiveOffBeats = 0;
-            rhythmFeedback.textContent = "いいテンポです。その調子！";
+            if (interval >= slowTempoIntervalMs) {
+              rhythmFeedback.textContent = "やや遅めです";
+            } else if (interval <= fastTempoIntervalMs) {
+              rhythmFeedback.textContent = "やや速めです";
+            } else {
+              rhythmFeedback.textContent = "いいテンポです。その調子！";
+            }
           }
         }
         lastPressAt = now;
@@ -265,13 +273,13 @@
       function finishRhythmGame() {
         clearInterval(gameTimer);
         gameStartedAt = null;
-        if (totalPresses < 99 || totalPresses > 119) {
+        if (totalPresses < 89 || totalPresses > 128) {
           const finalPresses = totalPresses;
           resetRhythmGame();
           rhythmFeedback.textContent =
-            finalPresses < 99
-              ? "テンポが遅すぎるか、押す回数が足りません。もう一度挑戦しましょう。"
-              : "テンポが速すぎます。1分間に100〜120回を目指してやり直しましょう。";
+            finalPresses < 89
+              ? "テンポが遅すぎるか、押す回数が足りません。100〜120回を目指してもう一度挑戦しましょう。"
+              : "テンポが速すぎます。100〜120回を目指してやり直しましょう。";
           return;
         }
         rhythm.hidden = true;
