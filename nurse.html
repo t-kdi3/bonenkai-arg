@@ -62,6 +62,9 @@
           <p id="rhythmFeedback" class="nurse-feedback" aria-live="polite">
             「ゲーム開始」を押すとタイマーが始まります。
           </p>
+          <p id="rhythmHint" class="nurse-note" hidden>
+            今会場に流れているBGMのテンポが役に立つかも……？
+          </p>
           <button id="startRhythm" type="button">ゲーム開始</button>
           <button id="pressButton" type="button" disabled>圧迫する</button>
         </section>
@@ -97,6 +100,7 @@
       const pressCount = document.getElementById("pressCount");
       const rhythmProgress = document.getElementById("rhythmProgress");
       const rhythmFeedback = document.getElementById("rhythmFeedback");
+      const rhythmHint = document.getElementById("rhythmHint");
       const startRhythm = document.getElementById("startRhythm");
       const pressButton = document.getElementById("pressButton");
       const responseSteps = [
@@ -206,6 +210,7 @@
         rhythmTime.textContent = "59";
         rhythmProgress.value = 0;
         rhythmFeedback.textContent = "リズムよくボタンを押し続けよう。";
+        rhythmHint.hidden = false;
         startRhythm.disabled = true;
         pressButton.disabled = false;
         pressButton.focus();
