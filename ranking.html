@@ -69,7 +69,7 @@
           const response = await fetch(RANKING_API_URL);
           const data = await response.json();
           const tbody = document.querySelector("#rankingTable tbody");
-          tbody.innerHTML = "";
+          tbody.replaceChildren();
           data.forEach((player, index) => {
             let cls = "";
             if (index === 0) {
@@ -79,20 +79,23 @@
             } else if (index === 2) {
               cls = "rank-bronze";
             }
-            tbody.innerHTML += `
-                <tr class="${cls}">
-                    <td>${index + 1}</td>
-                    <td>${player.name}</td>
-                    <td>${secToText(player.time)}</td>
-                </tr>`;
+            const row = document.createElement("tr");
+            row.className = cls;
+            [index + 1, player.name, secToText(player.time)].forEach((value) => {
+              const cell = document.createElement("td");
+              cell.textContent = String(value);
+              row.appendChild(cell);
+            });
+            tbody.appendChild(row);
           });
         } catch (e) {
           console.error(e);
-          document.querySelector("#rankingTable tbody").innerHTML = `<tr>
-            <td colspan="3">
-                ランキング取得失敗
-            </td>
-        </tr>`;
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 3;
+          cell.textContent = "ランキング取得失敗";
+          row.appendChild(cell);
+          document.querySelector("#rankingTable tbody").replaceChildren(row);
         }
       }
       loadRanking();

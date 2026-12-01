@@ -11,44 +11,71 @@
       <div class="page-card">
         <h1>🏆完全制覇🏆</h1>
         <div id="result" class="timer"></div>
+        <p id="scoreStatus" role="status" aria-live="polite"></p>
+        <button id="retryScoreButton" type="button" hidden>記録を再送信</button>
         <button onclick="location.href='ranking.html'">ランキングを見る</button>
       </div>
     </div>
     <script>
       const personalName = localStorage.getItem("personalName") || "未入力";
       const startTime = Number(localStorage.getItem("startTime"));
+      const result = document.getElementById("result");
+      const scoreStatus = document.getElementById("scoreStatus");
+      const retryScoreButton = document.getElementById("retryScoreButton");
       if (!startTime) {
-        document.getElementById("result").innerHTML =
-          "<p>タイム情報がありません</p>";
+        const message = document.createElement("p");
+        message.textContent = "タイム情報がありません";
+        result.appendChild(message);
       } else {
         const sec = Math.floor((Date.now() - startTime) / 1000);
-        document.getElementById("result").innerHTML =
-          "<h2>" +
-          personalName +
-          "</h2>" +
-          "<p>クリアタイム</p>" +
-          "<h1>" +
-          Math.floor(sec / 60) +
-          "分" +
-          (sec % 60) +
-          "秒</h1>";
-        if (!localStorage.getItem("scoreSent")) {
-          fetch(
-            "https://docs.google.com/forms/d/e/1FAIpQLSfMbaySKz4EGPVY2xcZytkItsfD7g43yq8BjqYhFMlnLcaQdA/formResponse",
-            {
-              method: "POST",
-              mode: "no-cors",
-              headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
+        const nameHeading = document.createElement("h2");
+        nameHeading.textContent = personalName;
+        const timeLabel = document.createElement("p");
+        timeLabel.textContent = "クリアタイム";
+        const timeHeading = document.createElement("h1");
+        timeHeading.textContent =
+          `${Math.floor(sec / 60)}分${sec % 60}秒`;
+        result.append(nameHeading, timeLabel, timeHeading);
+
+        async function submitScore() {
+          if (submitScore.inProgress) {
+            return;
+          }
+          submitScore.inProgress = true;
+          retryScoreButton.disabled = true;
+          scoreStatus.textContent = "ランキングに記録を送信しています…";
+          try {
+            await fetch(
+              "https://docs.google.com/forms/d/e/1FAIpQLSfMbaySKz4EGPVY2xcZytkItsfD7g43yq8BjqYhFMlnLcaQdA/formResponse",
+              {
+                method: "POST",
+                mode: "no-cors",
+                headers: {
+                  "Content-Type": "application/x-www-form-urlencoded",
+                },
+                body: new URLSearchParams({
+                  "entry.926650518": personalName,
+                  "entry.1691944671": String(sec),
+                }),
               },
-              body:
-                "entry.926650518=" +
-                encodeURIComponent(personalName) +
-                "&entry.1691944671=" +
-                encodeURIComponent(sec),
-            },
-          );
-          localStorage.setItem("scoreSent", "true");
+            );
+            localStorage.setItem("scoreSent", "true");
+            scoreStatus.textContent = "ランキング記録の送信処理が完了しました。";
+            retryScoreButton.hidden = true;
+          } catch (error) {
+            console.error(error);
+            scoreStatus.textContent =
+              "記録を送信できませんでした。通信を確認して再送信してください。送信結果が不明な場合、重複登録される可能性があります。";
+            retryScoreButton.hidden = false;
+          } finally {
+            submitScore.inProgress = false;
+            retryScoreButton.disabled = false;
+          }
+        }
+
+        retryScoreButton.addEventListener("click", submitScore);
+        if (!localStorage.getItem("scoreSent")) {
+          submitScore();
         }
       }
     </script>
