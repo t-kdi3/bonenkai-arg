@@ -16,13 +16,16 @@ function doGet() {
     if (name && !isNaN(time)) {
       ranking.push({
         name: name,
-        time: time
+        time: time,
+        perfect:
+          values[i][3] === true ||
+          String(values[i][3]).toLowerCase() === "true"
       });
     }
   }
 
   ranking.sort(
-    (a, b) => a.time - b.time
+    (a, b) => Number(b.perfect) - Number(a.perfect) || a.time - b.time
   );
 
   return ContentService
@@ -36,6 +39,57 @@ function doGet() {
 
 function doPost(e) {
   const params = e && e.parameter ? e.parameter : {};
+
+  if (params.action === "submit") {
+    const name = String(params.name || "").trim();
+    const time = Number(params.time);
+    const submissionId = String(params.submissionId || "").trim();
+    const perfect = String(params.perfect) === "true";
+
+    if (!name || !Number.isInteger(time) || time < 0 || !submissionId) {
+      return jsonOutput({
+        success: false,
+        message: "ランキング記録の内容が不正です。"
+      });
+    }
+
+    const lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      const sheet =
+        SpreadsheetApp
+          .getActiveSpreadsheet()
+          .getSheets()[0];
+      if (!sheet.getRange(1, 4).getValue()) {
+        sheet.getRange(1, 4).setValue("完全制覇");
+      }
+      if (!sheet.getRange(1, 5).getValue()) {
+        sheet.getRange(1, 5).setValue("Submission ID");
+      }
+
+      const lastRow = sheet.getLastRow();
+      if (lastRow > 1) {
+        const submissionIds = sheet
+          .getRange(2, 5, lastRow - 1, 1)
+          .getValues()
+          .flat();
+        if (submissionIds.includes(submissionId)) {
+          return jsonOutput({ success: true, alreadySubmitted: true });
+        }
+      }
+
+      sheet.appendRow([
+        new Date(),
+        name,
+        time,
+        perfect,
+        submissionId,
+      ]);
+      return jsonOutput({ success: true, alreadySubmitted: false });
+    } finally {
+      lock.releaseLock();
+    }
+  }
 
   if (params.action !== "reset") {
     return jsonOutput({

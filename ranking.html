@@ -50,6 +50,7 @@
               <th>順位</th>
               <th>名前</th>
               <th>タイム</th>
+              <th>完全制覇</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -81,7 +82,12 @@
             }
             const row = document.createElement("tr");
             row.className = cls;
-            [index + 1, player.name, secToText(player.time)].forEach((value) => {
+            [
+              index + 1,
+              player.name,
+              secToText(player.time),
+              player.perfect ? "🌟 完全制覇" : "",
+            ].forEach((value) => {
               const cell = document.createElement("td");
               cell.textContent = String(value);
               row.appendChild(cell);
@@ -92,7 +98,7 @@
           console.error(e);
           const row = document.createElement("tr");
           const cell = document.createElement("td");
-          cell.colSpan = 3;
+          cell.colSpan = 4;
           cell.textContent = "ランキング取得失敗";
           row.appendChild(cell);
           document.querySelector("#rankingTable tbody").replaceChildren(row);

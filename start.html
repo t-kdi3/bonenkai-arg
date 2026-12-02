@@ -12,6 +12,9 @@
       <div class="page-card">
         <h1>課題選択</h1>
         <p id="playerName" class="player-name"></p>
+        <p id="replayNotice" hidden>
+          ランキング記録は送信済みです。課題を再挑戦できますが、タイムの再送信はできません。
+        </p>
         <div id="timer"></div>
         <h2>挑戦できる課題</h2>
         <div id="subjectArea" class="button-grid"></div>
@@ -86,14 +89,16 @@
           file: "it.html",
         },
       ];
+      const replayMode = localStorage.getItem("scoreSent") === "true";
+      document.getElementById("replayNotice").hidden = !replayMode;
       /* ------------------------
    未クリア課題のみ表示
 ------------------------ */
       function displaySubjects() {
         const clears = JSON.parse(localStorage.getItem("clears") || "{}");
-        const remainingSubjects = subjects.filter(
-          (subject) => !clears[subject.key],
-        );
+        const remainingSubjects = replayMode
+          ? [...subjects]
+          : subjects.filter((subject) => !clears[subject.key]);
         remainingSubjects.sort(() => Math.random() - 0.5);
         const area = document.getElementById("subjectArea");
         area.innerHTML = "";

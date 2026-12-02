@@ -67,7 +67,6 @@
         localStorage.setItem("personalName", personalName);
         if (word === "スタート") {
           localStorage.setItem("startTime", Date.now());
-          localStorage.removeItem("scoreSent");
           location.href = "start.html";
           return;
         }

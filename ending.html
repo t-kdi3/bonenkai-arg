@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="css/style.css" />
+    <script src="js/common.js"></script>
     <title>クリア</title>
   </head>
   <body>
@@ -19,9 +20,24 @@
     <script>
       const personalName = localStorage.getItem("personalName") || "未入力";
       const startTime = Number(localStorage.getItem("startTime"));
+      const subjects = [
+        "art",
+        "calligraphy",
+        "music",
+        "home",
+        "nurse",
+        "office",
+        "library",
+        "it",
+      ];
+      const clears = JSON.parse(localStorage.getItem("clears") || "{}");
+      const isPerfect = subjects.every((subject) => clears[subject]);
       const result = document.getElementById("result");
       const scoreStatus = document.getElementById("scoreStatus");
       const retryScoreButton = document.getElementById("retryScoreButton");
+      document.querySelector("h1").textContent = isPerfect
+        ? "🏆完全制覇🏆"
+        : "クリア";
       if (!startTime) {
         const message = document.createElement("p");
         message.textContent = "タイム情報がありません";
@@ -38,34 +54,52 @@
         result.append(nameHeading, timeLabel, timeHeading);
 
         async function submitScore() {
-          if (submitScore.inProgress) {
+          if (submitScore.inProgress || localStorage.getItem("scoreSent")) {
             return;
           }
           submitScore.inProgress = true;
           retryScoreButton.disabled = true;
           scoreStatus.textContent = "ランキングに記録を送信しています…";
           try {
-            await fetch(
-              "https://docs.google.com/forms/d/e/1FAIpQLSfMbaySKz4EGPVY2xcZytkItsfD7g43yq8BjqYhFMlnLcaQdA/formResponse",
-              {
-                method: "POST",
-                mode: "no-cors",
-                headers: {
-                  "Content-Type": "application/x-www-form-urlencoded",
-                },
-                body: new URLSearchParams({
-                  "entry.926650518": personalName,
-                  "entry.1691944671": String(sec),
-                }),
+            let submissionId = localStorage.getItem("scoreSubmissionId");
+            if (!submissionId) {
+              submissionId = crypto.randomUUID();
+              localStorage.setItem("scoreSubmissionId", submissionId);
+            }
+            const response = await fetch(RANKING_API_URL, {
+              method: "POST",
+              headers: {
+                "Content-Type":
+                  "application/x-www-form-urlencoded;charset=UTF-8",
               },
-            );
+              body: new URLSearchParams({
+                action: "submit",
+                name: personalName,
+                time: String(sec),
+                perfect: String(isPerfect),
+                submissionId,
+              }),
+            });
+            if (!response.ok) {
+              throw new Error(
+                `ランキングAPIでエラーが発生しました（${response.status}）。`,
+              );
+            }
+            const submission = await response.json();
+            if (!submission.success) {
+              throw new Error(
+                submission.message || "ランキング記録の送信に失敗しました。",
+              );
+            }
             localStorage.setItem("scoreSent", "true");
-            scoreStatus.textContent = "ランキング記録の送信処理が完了しました。";
+            scoreStatus.textContent = submission.alreadySubmitted
+              ? "この記録はすでにランキングへ送信済みです。"
+              : "ランキング記録の送信処理が完了しました。";
             retryScoreButton.hidden = true;
           } catch (error) {
             console.error(error);
             scoreStatus.textContent =
-              "記録を送信できませんでした。通信を確認して再送信してください。送信結果が不明な場合、重複登録される可能性があります。";
+              "記録を送信できませんでした。通信を確認して再送信してください。";
             retryScoreButton.hidden = false;
           } finally {
             submitScore.inProgress = false;
@@ -74,7 +108,10 @@
         }
 
         retryScoreButton.addEventListener("click", submitScore);
-        if (!localStorage.getItem("scoreSent")) {
+        if (localStorage.getItem("scoreSent")) {
+          scoreStatus.textContent =
+            "この記録はすでにランキングへ送信済みです。";
+        } else {
           submitScore();
         }
       }
