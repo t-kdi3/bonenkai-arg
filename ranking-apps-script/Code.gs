@@ -24,9 +24,7 @@ function doGet() {
     }
   }
 
-  ranking.sort(
-    (a, b) => Number(b.perfect) - Number(a.perfect) || a.time - b.time
-  );
+  ranking.sort((a, b) => a.time - b.time);
 
   return ContentService
     .createTextOutput(
