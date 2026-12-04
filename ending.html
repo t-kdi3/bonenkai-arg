@@ -60,6 +60,8 @@
           submitScore.inProgress = true;
           retryScoreButton.disabled = true;
           scoreStatus.textContent = "ランキングに記録を送信しています…";
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 15000);
           try {
             let submissionId = localStorage.getItem("scoreSubmissionId");
             if (!submissionId) {
@@ -72,6 +74,7 @@
                 "Content-Type":
                   "application/x-www-form-urlencoded;charset=UTF-8",
               },
+              signal: controller.signal,
               body: new URLSearchParams({
                 action: "submit",
                 name: personalName,
@@ -98,10 +101,12 @@
             retryScoreButton.hidden = true;
           } catch (error) {
             console.error(error);
-            scoreStatus.textContent =
-              "記録を送信できませんでした。通信を確認して再送信してください。";
+            scoreStatus.textContent = error.name === "AbortError"
+              ? "送信の応答がありませんでした。ランキングを確認し、通信を確認してから再送信してください。"
+              : "記録を送信できませんでした。通信を確認して再送信してください。";
             retryScoreButton.hidden = false;
           } finally {
+            clearTimeout(timeoutId);
             submitScore.inProgress = false;
             retryScoreButton.disabled = false;
           }
